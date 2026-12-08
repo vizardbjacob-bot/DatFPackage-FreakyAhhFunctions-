@@ -1,8 +1,10 @@
+import numpy as np
+
 class UncertainInput:
     """Base class for producing different random distributions of data"""
     
     def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:  
-        raise NotImplementedErrorError # must be defined in subclasses
+        raise NotImplementedError # must be defined in subclasses
 
     def summary(self, n: int, rng: np.random.Generator) -> ... :
         return(...) # Common methods
@@ -29,5 +31,11 @@ class Normal(UncertainInput):
     """
     
     def __init__(self, mu: float, sigma: float) -> None:
-        self.mu=mu, self.sigma=sigma
+        self.mu= mu 
+        self.sigma=sigma
         #Check that sigma is not negative, report error if it is
+        
+    def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:
+        #Get n random sampled numbers from a normal distribution given by rng.normal
+        #Return an array of the samples
+        rng.normal(loc=self.mu, scale=self.sigma, size=n)
