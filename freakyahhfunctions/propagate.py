@@ -1,3 +1,5 @@
+import numpy as np
+
 class UncertainInput:
     """Base class for producing different random distributions of data"""
     
