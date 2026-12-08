@@ -1,5 +1,3 @@
-import numpy as np
-
 class UncertainInput:
     """Base class for producing different random distributions of data"""
     
@@ -24,8 +22,8 @@ class Constant(UncertainInput):
 class Normal(UncertainInput):
     """
     Will store the distributions parameters, and
-        generate a randomly sampled distribution
-        using a Numpy rng.
+    generate a randomly sampled distribution
+    using a Numpy rng.normal distribution.
         
     Parameters: mean (mu: float), and standard deviation (sigma: float)
     """
@@ -39,3 +37,22 @@ class Normal(UncertainInput):
         #Get n random sampled numbers from a normal distribution given by rng.normal
         #Return an array of the samples
         rng.normal(loc=self.mu, scale=self.sigma, size=n)
+        
+class Poisson(UncertainInput):
+    """
+    Will store the distributions parameters, and
+    generate a randomly sampled distribution
+    using a Numpy rng.
+            
+    Parameters: mean (mu: float), and standard deviation (sigma: float)
+    """
+        
+    def __init__(self, lam: float) -> None:
+        self.lam = lam
+        self.sigma= np.sqrt(lam)
+        
+            
+    def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:
+        #Get n random sampled numbers from a poisson distribution given by rng.poisson            #Return an array of the samples
+        #Check that returned values are all integers, else raise error
+        rng.poisson(lam=self.lam,size=n)
