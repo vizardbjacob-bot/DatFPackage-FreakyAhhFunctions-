@@ -1,5 +1,6 @@
 import numpy as np
 from numpy.typing import ArrayLike
+from collections.abc import Callable
 
 
 class UncertainInput:
@@ -156,3 +157,14 @@ class Emperical(UncertainInput):
                 Array of n samples of the data.
             """
             return rng.choice(self.data, size=n, replace=True)
+
+#propagate(rng, inputs, f, n):
+#    check that n is a positive integer
+#    samples = empty list
+#    for each input in inputs:
+#        draw n values from that input   ← the only part that depends on input type
+#        add them to samples
+#    output = f(sample_1, sample_2, ...)   (one array per input)
+#    return output
+
+def propagate(rng: np.random.Generator, inputs: np.ndarray, f: Callable[..., np.ndarray], n: int) -> np.ndarray: ...
