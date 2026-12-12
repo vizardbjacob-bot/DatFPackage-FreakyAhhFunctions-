@@ -169,6 +169,24 @@ class Empirical(UncertainInput):
         """
         return (rng.choice(self.data, size=n, replace=True))
 
+class Uniform(UncertainInput):
+    """ 
+        An input of a uniform distribution
+    
+        Parameters
+        ----------
+        min : float
+            minimum value
+        max: float
+            maximum value
+    """
+    def __init__(self, min: float, max: float) -> None:
+        self.min = min
+        self.max = max
+        
+    def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:
+        return(rng.uniform(low=self.min,high=self.max, size=n))
+
 
 def propagate(rng: np.random.Generator, inputs: list[tuple], f: Callable[..., np.ndarray], n: int) -> np.ndarray:
     """
@@ -198,6 +216,8 @@ def propagate(rng: np.random.Generator, inputs: list[tuple], f: Callable[..., np
             obj = Constant(*params)
         elif kind == "empirical":
             obj = Empirical(*params)
+        elif kind == "uniform":
+            obj = Uniform(*params)
         else:
             raise ValueError(f"Unknown input type: {kind!r}") #checks that the name is a known distribution
         samples.append(obj.sample(n, rng))
