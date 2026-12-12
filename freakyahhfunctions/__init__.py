@@ -1,2 +1,2 @@
-from freakyahhfunctions.propagate import UncertainInput
-__all__ = ["UncertainInput"]
+from freakyahhfunctions.propagate import propagate
+__all__ = ["propagate"]

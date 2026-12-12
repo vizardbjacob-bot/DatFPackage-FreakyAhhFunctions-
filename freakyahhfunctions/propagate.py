@@ -4,20 +4,31 @@ from collections.abc import Callable
 
 
 class UncertainInput:
-    """Base class for producing different random distributions of data"""
-    
-    def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:  
-        raise NotImplementedError # must be defined in subclasses
+    """
+    Base class for uncertain input quantities.
 
-    def summary(self, n: int, rng: np.random.Generator) -> ... :
-        return(...) # Common methods
+    Every input type (Constant, Normal, Poisson, Empirical) inherits from
+    this class and must implement `sample`, so `propagate` can draw values
+    from any input in the same way.
+    """
 
-#    summary(n, rng): takes n samples of a given distribution determined by distribution type and parametres
-#    Checks that n and rng are natural numbers
-    
+    def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:
+        """
+        Draw n random samples of this input.
+
+        Must be implemented by each subclass.
+        """
+        raise NotImplementedError("Subclasses must implement sample()")
 
 class Constant(UncertainInput):
-    """Will return an array with the same value repeated n times"""
+    """ 
+        An input of constant value
+    
+        Parameters
+        ----------
+        c : float
+            constant value
+    """
     def __init__(self, c: float) -> None:
         self.c = c
         
@@ -108,14 +119,14 @@ class Poisson(UncertainInput):
         return rng.poisson(lam=self.lam, size=n)
     
     
-class Emperical(UncertainInput):
+class Empirical(UncertainInput):
     """
-    An input of randomly sampled emperical data
+    Resample the observed values with replacement (bootstrap).
 
     Parameters
     ----------
     data : ArrayLike
-        A one-dimensional list, tuple, or array containing emperical data
+        A one-dimensional list, tuple, or array containing empirical data
 
     Raises
     ------
@@ -124,47 +135,71 @@ class Emperical(UncertainInput):
     """
         
     def __init__(self, data: ArrayLike) -> None:
-            # Convert lists/tuples to a NumPy array so all input formats behave the same
-        data = np.asarray(data, dtype=float)
-
-        # Must be a single dataset (one column), not a 2D table
-        if data.ndim != 1:
-            raise ValueError(
-                f"data must be one-dimensional, got an array with shape {data.shape}"
-                )
-
-        # Can't sample from an empty dataset
-        if data.size == 0:
-            raise ValueError("data must contain at least one value")
-
-        self.data = data
+                # Convert lists/tuples to a NumPy array so all input formats behave the same
+            data = np.asarray(data, dtype=float)
+    
+            # Must be a single dataset (one column), not a 2D table
+            if data.ndim != 1:
+                raise ValueError(
+                    f"data must be one-dimensional, got an array with shape {data.shape}"
+                    )
+    
+            # Can't sample from an empty dataset
+            if data.size == 0:
+                raise ValueError("data must contain at least one value")
+    
+            self.data = data
         
             
-        def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:
-            """
-            Draw n random samples from the dataset. Can include multiple samples of the same datapoint
+    def sample(self, n: int, rng: np.random.Generator) -> np.ndarray:
+        """
+        Draw n random samples from the dataset. Can include multiple samples of the same datapoint
 
-            Parameters
-            ----------
-            n : int
-                Number of samples to draw.
-            rng : np.random.Generator
-                Random number generator, e.g. np.random.default_rng(seed).
+        Parameters
+        ----------
+        n : int
+        Number of samples to draw.
+        rng : np.random.Generator
+            Random number generator, e.g. np.random.default_rng(seed).
 
-            Returns
-            -------
-            np.ndarray
-                Array of n samples of the data.
-            """
-            return rng.choice(self.data, size=n, replace=True)
+        Returns
+        -------
+        np.ndarray
+            Array of n samples of the data.
+        """
+        return (rng.choice(self.data, size=n, replace=True))
 
-#propagate(rng, inputs, f, n):
-#    check that n is a positive integer
-#    samples = empty list
-#    for each input in inputs:
-#        draw n values from that input   ← the only part that depends on input type
-#        add them to samples
-#    output = f(sample_1, sample_2, ...)   (one array per input)
-#    return output
 
-def propagate(rng: np.random.Generator, inputs: np.ndarray, f: Callable[..., np.ndarray], n: int) -> np.ndarray: ...
+def propagate(rng: np.random.Generator, inputs: list[tuple], f: Callable[..., np.ndarray], n: int) -> np.ndarray:
+    """
+    Using a function and different input types, it generates the functions value for each inputs distribution
+
+    Args:
+        rng (np.random.Generator): rng seed
+        inputs (list[tuple]): a list of different input types and their parameters
+        f (Callable[..., np.ndarray]): The function we are propagating uncertainty for
+        n (int): number of samples
+
+    Returns:
+        np.ndarray: An array of the functions value in each of the sampled points for each input
+    """
+    if not isinstance(n, int) or n <= 0:
+        raise ValueError(f"n must be a positive integer, got {n!r}")
+    
+    samples = []
+    for inp in inputs:
+        kind = inp[0]      # e.g. "normal"
+        params = inp[1:]   # e.g. (0.0, 1.0)
+        if kind == "normal":
+            obj = Normal(*params)
+        elif kind == "poisson":
+            obj = Poisson(*params)
+        elif kind == "constant":
+            obj = Constant(*params)
+        elif kind == "empirical":
+            obj = Empirical(*params)
+        else:
+            raise ValueError(f"Unknown input type: {kind!r}") #checks that the name is a known distribution
+        samples.append(obj.sample(n, rng))
+    output = f(*samples)
+    return output
