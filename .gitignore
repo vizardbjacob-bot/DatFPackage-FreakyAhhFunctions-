@@ -1,4 +1,8 @@
-.DS_Store
+# don't track machine-specific python compilation files
 **/__pycache__/
-*.egg-info/
+# don't track machine-specific package installation files
+**/*.egg-info/
+# don't track project-specific VS Code settings
+.vscode/
+.DS_Store
 .ipynb_checkpoints/
